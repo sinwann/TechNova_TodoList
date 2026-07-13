@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechNova To-Do List</title>
+    <style>
+        /* 1. LAYOUT & MOBILE APP STYLING */
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f1f3f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* Simulates a smartphone screen layout */
+        .phone-container {
+            width: 360px;
+            height: 740px;
+            background-color: #ffffff;
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        h2 {
+            color: #1e293b;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        /* 2. TASK INPUT BAR */
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #task-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #task-input:focus {
+            border-color: #4f46e5;
+        }
+
+        .add-btn {
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .add-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 3. TASK LIST VIEW */
+        .task-list-container {
+            flex: 1;
+            overflow-y: auto; /* Adds a scrollbar if you add too many tasks */
+            padding-right: 4px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            background-color: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border-left: 5px solid #4f46e5;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* When a task is marked completed */
+        .task-item.completed {
+            border-left-color: #cbd5e1;
+            background-color: #f1f5f9;
+            opacity: 0.7;
+        }
+
+        .task-text {
+            flex: 1;
+            margin-left: 10px;
+            color: #334155;
+            font-size: 1rem;
+            word-break: break-word;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #94a3b8;
+        }
+
+        /* Checkbox styling */
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        /* Action Buttons (Edit & Delete) */
+        .actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .edit-btn, .delete-btn {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 4px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .edit-btn:hover { background-color: #e2e8f0; }
+        .delete-btn:hover { background-color: #fee2e2; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        <h2>My Tasks 📝</h2>
+        
+        <div class="input-section">
+            <input type="text" id="task-input" placeholder="Add a new task..." autocomplete="off">
+            <button class="add-btn" onclick="addOrUpdateTask()">Add</button>
+        </div>
+
+        <div class="task-list-container" id="task-list">
+            </div>
+    </div>
+
+    <script>
+        // Global variables to track state
+        let tasks = [];
+        let editId = null; // Keeps track of which task is currently being edited
+
+        const taskInput = document.getElementById('task-input');
+        const taskListContainer = document.getElementById('task-list');
+        const addBtn = document.querySelector('.add-btn');
+
+        // Load tasks automatically when the app boots up
+        window.onload = () => {
+            const savedTasks = localStorage.getItem('technova_tasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderTasks();
+            }
+        };
+
+        // Save tasks into the browser's Local Storage memory
+        fun
+        function saveToLocalStorage() {
+            localStorage.setItem('technova_tasks', JSON.stringify(tasks));
+        }
+
+        // Add or Edit Handler
+        function addOrUpdateTask() {
+            const text = taskInput.value.trim();
+            if (text === '') return;
+
+            if (editId !== null) {
+                // UPDATE / EDIT MODE
+                tasks = tasks.map(task => {
+                    if (task.id === editId) {
+                        return { ...task, text: text };
+                    }
+                    return task;
+                });
+                editId = null;
+                addBtn.innerText = 'Add';
+            } else {
+                // ADD NEW TASK MODE
+                const newTask = {
+                    id: Date.now(), // Unique ID using timestamp
+                    text: text,
+                    completed: false
+                };
+                tasks.push(newTask);
+            }
+
+            taskInput.value = '';
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        // Toggle task completion checkmark
+        function toggleComplete(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, completed: !task.completed };
+                }
+                return task;
+            });
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        // Set up the input bar into Edit Mode
+        function startEdit(id, currentText) {
+            taskInput.value = currentText;
+            taskInput.focus();
+            editId = id;
+            addBtn.innerText = 'Save'; // Change button text to indicate edit mode
+        }
+
+        // Delete task entirely
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        // Print the tasks arrays onto the HTML Screen
+        function renderTasks() {
+            taskListContainer.innerHTML = ''; // Empty out current display
+
+            if (tasks.length === 0) {
+                taskListContainer.innerHTML = '<p style="text-align:center; color:#94a3b8; margin-top:40px;">No tasks yet! Add one above.</p>';
+                return;
+            }
+
+            tasks.forEach(task => {
+                // Create parent list row wrapper
+                const taskItem = document.createElement('div');
+                taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+
+                taskItem.innerHTML = `
+                    <input type="checkbox" class="checkbox" ${task.completed ? 'checked' : ''} onclick="toggleComplete(${task.id})">
+                    <span class="task-text">${task.text}</span>
+                    <div class="actions">
+                        <button class="edit-btn" onclick="startEdit(${task.id}, '${task.text.replace(/'/g, "\\'")}')">✏️</button>
+                        <button class="delete-btn" onclick="deleteTask(${task.id})">🗑️</button>
+                    </div>
+                `;
+
+                taskListContainer.appendChild(taskItem);
+            });
+        }
+
+        // Support pressing "Enter" key inside input field to submit
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addOrUpdateTask();
+        });
+    </script>
+</body>
+</html>
